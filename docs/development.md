@@ -4,7 +4,7 @@
 
 ## 环境与验证命令
 
-Node.js 20.19+、npm 与 Git 即可开发和验证本项目；此仓库不含来源重建、历史审核、Gateway 服务端和安装器构建链。
+Node.js 20.19+、npm 与 Git 即可开发和验证 Web。此仓库包含 Web 应用和发布数据。可选 Gateway 独立交付，安装方式见 [Gateway 安装说明](https://wordtap.cn/install/gateway/)。
 
 ```bash
 npm ci
@@ -167,6 +167,8 @@ Gateway 是可选的本地服务，默认地址：
 ```text
 http://127.0.0.1:18765
 ```
+
+[真实朗读验收](validation/2026-11-01-gateway-v2/README.md)覆盖桌面、390px、360px 的连续多句及音频分片衔接。
 
 主要接口：
 

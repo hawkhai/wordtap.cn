@@ -65,7 +65,7 @@ npm run dev
 
 打开终端显示的本地地址。已有工作区时直接进入其根目录运行安装与开发命令。
 
-开发、构建与统一验证只需 Node 和仓库内的发布数据。可选 Windows Gateway 独立交付，运行 Web 无需编译 Gateway，也无需 Python 或 Rust。
+Web 开发、构建与统一验证只需 Node 和仓库内的发布数据。浏览器可直接提供朗读，Windows 用户也可按 [Gateway 安装说明](https://wordtap.cn/install/gateway/) 安装独立交付的可选全文朗读服务。
 
 ```bash
 npm run build
