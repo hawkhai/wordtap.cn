@@ -17,22 +17,30 @@ const courses = [
 const sw = fs.readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 
 // Execute the shipped worker with an old cache and a separately changing server.
-function worker({ cached = "old", offline = false, status = 200, cacheNames = [] } = {}) {
+function worker({ cached = "old", offline = false, status = 200, cacheNames = [], appAssets = [] } = {}) {
   const handlers = {};
   const requests = [];
   const writes = [];
   const deletions = [];
-  vm.runInNewContext(sw, {
+  const matches = [];
+  const location = new URL("https://wordtap.cn/sw.js");
+  const assetPaths = new Set(appAssets.map(asset => new URL(asset, location).pathname));
+  vm.runInNewContext(sw.replace("/* __WORDTAP_APP_ASSETS__ */", JSON.stringify(appAssets).slice(1, -1)), {
     URL,
     self: {
-      location: { origin: "https://wordtap.cn" },
+      location,
       addEventListener: (name, handler) => { handlers[name] = handler; },
       clients: { claim: async () => {} },
     },
     caches: {
       keys: async () => cacheNames,
       delete: async name => deletions.push(name),
-      match: async () => cached == null ? undefined : new Response(cached),
+      match: async (request, options) => {
+        const path = new URL(request.url).pathname;
+        matches.push({ path, cacheName: options?.cacheName, ignoreVary: options?.ignoreVary });
+        if (assetPaths.has(path) && request.headers.has("Origin") && !options?.ignoreVary) return undefined;
+        return cached == null ? undefined : new Response(cached);
+      },
       open: async () => ({ put: async (request, response) => {
         cached = await response.text();
         writes.push(request.url);
@@ -45,16 +53,16 @@ function worker({ cached = "old", offline = false, status = 200, cacheNames = []
     },
   });
   return {
-    requests, writes, deletions,
+    requests, writes, deletions, matches,
     activate() {
       let finished;
       handlers.activate({ waitUntil: value => { finished = value; } });
       return finished;
     },
-    fetch(path) {
+    fetch(path, headers) {
       let response;
       handlers.fetch({
-        request: new Request(`https://wordtap.cn/${path}`),
+        request: new Request(new URL(path, location), { headers }),
         respondWith: value => { response = value; },
       });
       return response;
@@ -66,6 +74,19 @@ test("worker activation deletes expired app caches and keeps other caches on the
   const w = worker({ cacheNames: ["wordtap-v8", "wordtap-v9-aabbcc", "wordtap-v9", "another-app"] });
   await w.activate();
   assert.deepEqual(w.deletions, ["wordtap-v8", "wordtap-v9-aabbcc"]);
+});
+
+test("offline app assets match the precache when module requests send Origin", async () => {
+  const asset = "assets/index-a1b2c3.js";
+  const origin = { Origin: "https://wordtap.cn" };
+  const w = worker({ offline: true, appAssets: [`./${asset}`] });
+  assert.equal(await (await w.fetch(asset, origin)).text(), "old");
+  assert.equal(await (await w.fetch("dict/shards/ab.json", origin)).text(), "old");
+  assert.deepEqual(w.matches, [
+    { path: `/${asset}`, cacheName: "wordtap-v9", ignoreVary: true },
+    { path: "/dict/shards/ab.json", cacheName: "wordtap-v9", ignoreVary: false },
+  ]);
+  assert.equal(w.requests.length, 0);
 });
 
 for (const [course, file, name] of courses) {
