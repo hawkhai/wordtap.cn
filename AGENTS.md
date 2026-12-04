@@ -2,6 +2,8 @@
 
 本项目是 WordTap 开源版，统一使用 WordTap 品牌。文档、代码注释、反馈入口和界面只描述当前项目，不引入其他仓库的版本对照或分流入口；技术标识、教材原名和来源信息保留原意。
 
+## 前端迭代
+
 前端功能迭代和界面修改先读取 `STYLE_GUIDE.md` 与 `CF_DESIGN_NOTES.md`，沿用 cf-design / Arco Design 的现有风格。
 
 - 复用 `src/design.css` 的语义变量、阅读排版和交互状态；保留该文件在 `src/main.ts` 中最后加载的顺序。
