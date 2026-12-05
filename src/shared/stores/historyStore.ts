@@ -711,7 +711,7 @@ export async function importCompleteLearningDataJson(text: string): Promise<Lear
     const store = tx.objectStore(textsStoreName);
     const current = await requestToPromise<StudyTextRecord | undefined>(store.get(record.id));
     store.put(current ? {
-      ...record,
+      ...(record.lastSeen >= current.lastSeen ? record : current),
       count: Math.max(current.count, record.count),
       createdAt: minIso(current.createdAt, record.createdAt),
       lastSeen: maxIso(current.lastSeen, record.lastSeen),

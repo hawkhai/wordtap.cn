@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
-  loadShuimuLesson,
   loadShuimuManifest,
   type ShuimuLevel,
   type ShuimuLessonSummary,
 } from "./shared/data/shuimuLessons";
 import type { CourseLessonSelection } from "./shared/types/app";
 import { useCourseMenuProgress } from "./shared/composables/useCourseMenuProgress";
+import { loadCourseLessonFromPath } from "./shared/utils/courseLessonSelection";
 
 const emit = defineEmits<{ select: [selection: CourseLessonSelection] }>();
 
@@ -51,16 +51,14 @@ async function selectLesson(level: ShuimuLevel, lesson: ShuimuLessonSummary): Pr
   loadingLessonId.value = lesson.id;
   lessonError.value = "";
   try {
-    const detail = await loadShuimuLesson(lesson.jsonPath);
-    rememberLesson(level.id, lesson.id);
-    const header = `水木英语 ${level.title} 第 ${lesson.unitNo} 单元 ${detail.title}\n`;
-    emit("select", {
+    const selection = await loadCourseLessonFromPath({
       course: "shuimu",
       id: lesson.id,
       path: lesson.jsonPath,
-      title: `${level.title} 第 ${lesson.unitNo} 单元 ${detail.title}`,
-      text: header + detail.text,
+      title: `${level.title} 第 ${lesson.unitNo} 单元 ${lesson.title}`,
     });
+    rememberLesson(level.id, lesson.id);
+    emit("select", selection);
     close();
   } catch (error) {
     console.warn("Unable to load Water & Wood English lesson", error);

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
-  loadPostgraduateLesson,
   loadPostgraduateManifest,
   type PostgraduateLessonSummary,
   type PostgraduateVolume,
 } from "./shared/data/postgraduateLessons";
 import type { CourseLessonSelection } from "./shared/types/app";
 import { useCourseMenuProgress } from "./shared/composables/useCourseMenuProgress";
+import { loadCourseLessonFromPath } from "./shared/utils/courseLessonSelection";
 
 const emit = defineEmits<{ select: [selection: CourseLessonSelection] }>();
 
@@ -38,19 +38,14 @@ async function selectLesson(volume: PostgraduateVolume, lesson: PostgraduateLess
   loadingLessonId.value = lesson.id;
   lessonError.value = "";
   try {
-    const detail = await loadPostgraduateLesson(lesson.jsonPath);
-    rememberLesson(volume.id, lesson.id);
-    const articleLabel = detail.textLabel ? ` · ${detail.textLabel}` : "";
-    const authorLabel = detail.author ? ` · ${detail.author}` : "";
-    const lessonLabel = `${volume.title} 第 ${lesson.unitNo} 单元${articleLabel} ${detail.title}`;
-    const heading = `研究生英语 ${lessonLabel}${authorLabel}\n`;
-    emit("select", {
+    const selection = await loadCourseLessonFromPath({
       course: "postgraduate",
       id: lesson.id,
       path: lesson.jsonPath,
-      title: lessonLabel,
-      text: heading + detail.text,
+      title: `${volume.title} 第 ${lesson.unitNo} 单元 ${lesson.title}`,
     });
+    rememberLesson(volume.id, lesson.id);
+    emit("select", selection);
     close();
   } catch (error) {
     console.warn("Unable to load postgraduate English lesson", error);

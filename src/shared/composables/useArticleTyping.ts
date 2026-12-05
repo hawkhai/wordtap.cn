@@ -44,6 +44,8 @@ export function useArticleTyping(options: {
   let sentencePromptPending = false;
   let pendingSave: ArticleTypingProgress | null = null;
   let saving = false;
+  let saveTask = Promise.resolve();
+  let saveFailed = false;
 
   const currentSentence = computed(() => sentences.value[state.value.current] ?? null);
   const currentDraft = computed(() => state.value.drafts[state.value.current] ?? "");
@@ -106,7 +108,7 @@ export function useArticleTyping(options: {
     };
     try { window.localStorage.setItem(recentProgressKey, JSON.stringify(snapshot)); } catch { /* IndexedDB remains available */ }
     pendingSave = snapshot;
-    if (!saving) void flushSaves();
+    if (!saving) saveTask = flushSaves();
   }
 
   async function flushSaves(): Promise<void> {
@@ -116,12 +118,19 @@ export function useArticleTyping(options: {
       pendingSave = null;
       try {
         await putArticleTypingProgress(snapshot);
+        saveFailed = false;
       } catch (error) {
+        saveFailed = true;
         console.warn("Unable to save article typing progress", error);
         message.value = "跟打进度暂时无法保存，请检查浏览器存储空间。";
       }
     }
     saving = false;
+  }
+
+  async function waitForDraftSave(): Promise<boolean> {
+    while (saving) await saveTask;
+    return !saveFailed;
   }
 
   function readRecentLocalProgress(): ArticleTypingProgress | null {
@@ -284,6 +293,6 @@ export function useArticleTyping(options: {
   return {
     active, loading, message, sentences, state, autoSpeak, autoWord, currentSentence, currentDraft,
     completedCount, finished, start, close, chooseSentence, typeDraft, submitSentence, restartSentence,
-    restartAll, setAutoSpeak, setAutoWord,
+    restartAll, setAutoSpeak, setAutoWord, waitForDraftSave,
   };
 }

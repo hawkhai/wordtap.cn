@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { loadCetLesson, loadCetManifest, type CetGroup, type CetLessonSummary } from "./shared/data/cetLessons";
+import { loadCetManifest, type CetGroup, type CetLessonSummary } from "./shared/data/cetLessons";
 import type { CourseLessonSelection } from "./shared/types/app";
 import { useCourseMenuProgress } from "./shared/composables/useCourseMenuProgress";
+import { loadCourseLessonFromPath } from "./shared/utils/courseLessonSelection";
 
 const emit = defineEmits<{ select: [selection: CourseLessonSelection] }>();
 const open = ref(false);
@@ -37,15 +38,14 @@ async function selectLesson(group: CetGroup, lesson: CetLessonSummary): Promise<
   loadingLessonId.value = lesson.id;
   errorMessage.value = "";
   try {
-    const detail = await loadCetLesson(lesson.jsonPath);
-    rememberLesson(group.id, lesson.id);
-    emit("select", {
+    const selection = await loadCourseLessonFromPath({
       course: "cet",
-      id: detail.id,
-      path: detail.jsonPath,
-      title: detail.title,
-      text: `${group.title} · ${detail.title}\n${detail.text}`,
+      id: lesson.id,
+      path: lesson.jsonPath,
+      title: lesson.title,
     });
+    rememberLesson(group.id, lesson.id);
+    emit("select", selection);
     close();
   } catch (error) {
     console.warn("Unable to load CET paper", error);

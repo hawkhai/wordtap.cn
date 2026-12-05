@@ -23,7 +23,10 @@ function harness(options = {}) {
       latestArticleTypingProgress: async (sourceId) =>
         [...saved.values()].filter((record) => record.sourceId === sourceId)
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null,
-      putArticleTypingProgress: async (record) => { saved.set(record.key, plain(record)); },
+      putArticleTypingProgress: async (record) => {
+        if (options.beforeSave) await options.beforeSave(record);
+        saved.set(record.key, plain(record));
+      },
     },
     "../utils/articleTypingSource": { loadArticleTypingBody: options.loadBody ?? (async (lesson) => lesson.course === "pep-english" ? "Hello world. Go now!" : null) },
   };
@@ -296,6 +299,25 @@ test("courses start directly even without body metadata; selection remains optio
   app.typeDraft("Article starts here.", true);
   app.submitSentence();
   assert.equal(h.speech.at(-1), "Next line.");
+});
+
+test("export waits for queued typing drafts", async () => {
+  let releaseSave;
+  const saveGate = new Promise(resolve => { releaseSave = resolve; });
+  const h = harness({ beforeSave: () => saveGate });
+  const app = h.load("src/shared/composables/useArticleTyping.ts").useArticleTyping({
+    sourceText: vue.ref("Hello world."), activeCourseLesson: vue.ref(null), activeView: vue.ref("study"),
+    speechDisabled: vue.ref(true), wordSpeechDisabled: vue.ref(true),
+    speak: async () => {}, speakWord: () => {}, stopSpeech: () => {},
+  });
+  await app.start();
+  app.typeDraft("Hello");
+  app.close();
+  const ready = app.waitForDraftSave();
+  assert.equal(h.saved.size, 0);
+  releaseSave();
+  assert.equal(await ready, true);
+  assert.equal([...h.saved.values()][0].state.drafts[0], "Hello");
 });
 
 test("learning-data import accepts old payloads and round-trips typing progress", async () => {

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
-  loadPepEnglishLesson,
   loadPepEnglishManifest,
   type PepEnglishGroup,
   type PepEnglishLessonSummary,
 } from "./shared/data/pepEnglishLessons";
 import type { CourseLessonSelection } from "./shared/types/app";
 import { useCourseMenuProgress } from "./shared/composables/useCourseMenuProgress";
+import { loadCourseLessonFromPath } from "./shared/utils/courseLessonSelection";
 
 type PepEnglishStage = "junior" | "senior";
 
@@ -56,16 +56,14 @@ async function selectLesson(group: PepEnglishGroup, lesson: PepEnglishLessonSumm
   loadingLessonId.value = lesson.id;
   lessonError.value = "";
   try {
-    const detail = await loadPepEnglishLesson(lesson.jsonPath);
-    rememberLesson(group.id, lesson.id);
-    const unit = detail.unitNo ? `Unit ${detail.unitNo}` : detail.section;
-    emit("select", {
+    const selection = await loadCourseLessonFromPath({
       course: "pep-english",
-      id: detail.id,
-      path: detail.jsonPath,
-      title: `${group.stageTitle}${group.title} · ${unit} · ${detail.title}`,
-      text: `人教英语 ${group.stageTitle}${group.title} · ${unit} · ${detail.section}\n${detail.title}\n${detail.text}`,
+      id: lesson.id,
+      path: lesson.jsonPath,
+      title: `${group.stageTitle}${group.title} · ${lesson.section} · ${lesson.title}`,
     });
+    rememberLesson(group.id, lesson.id);
+    emit("select", selection);
     close();
   } catch (error) {
     console.warn("Unable to load PEP English lesson", error);

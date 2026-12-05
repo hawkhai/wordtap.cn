@@ -54,20 +54,15 @@ import { siteCopy } from "../copy/siteCopy";
 import { translateWithBaiduSugGateway } from "../utils/gatewayTranslate";
 import { isNarrowLayoutViewport, isProbablyMobileBrowser, isWindows } from "../utils/device";
 import { buildLessonShortUrl, lessonShortCode, parseLessonShortCode } from "../utils/lessonUrls";
-import {
-  formatLineStructuredTextForReading,
-  formatProseForReading,
-  formatShuimuForReading,
-  withReadingTitle,
-} from "../utils/readingLayout";
-import { loadNceLesson, loadNceManifest } from "../data/nceLessons";
-import { loadShuimuLesson, loadShuimuManifest } from "../data/shuimuLessons";
-import { loadPostgraduateLesson, loadPostgraduateManifest } from "../data/postgraduateLessons";
-import { loadEnglishVocabularyLesson, loadEnglishVocabularyManifest, resolveEnglishVocabularyLesson, vocabularySelection } from "../data/englishVocabularyLessons";
-import { loadPepEnglishLesson, loadPepEnglishManifest } from "../data/pepEnglishLessons";
-import { loadCollegeEnglishLesson, loadCollegeEnglishManifest } from "../data/collegeEnglishLessons";
-import { loadCetLesson, loadCetManifest } from "../data/cetLessons";
-import { loadKaoyanEnglishLesson, loadKaoyanEnglishManifest } from "../data/kaoyanEnglishLessons";
+import { loadCourseLessonFromPath } from "../utils/courseLessonSelection";
+import { loadNceManifest } from "../data/nceLessons";
+import { loadShuimuManifest } from "../data/shuimuLessons";
+import { loadPostgraduateManifest } from "../data/postgraduateLessons";
+import { loadEnglishVocabularyManifest, resolveEnglishVocabularyLesson } from "../data/englishVocabularyLessons";
+import { loadPepEnglishManifest } from "../data/pepEnglishLessons";
+import { loadCollegeEnglishManifest } from "../data/collegeEnglishLessons";
+import { loadCetManifest } from "../data/cetLessons";
+import { loadKaoyanEnglishManifest } from "../data/kaoyanEnglishLessons";
 import { examNotice } from "../config/examNotice";
 import {
   UI_SPLIT_WORDS_DEBOUNCE,
@@ -726,11 +721,22 @@ function chooseExamDataImportFile(): void {
   examDataImportInput.value?.click();
 }
 
-async function exportCompleteLearningData(): Promise<void> {
+async function exportCompleteLearningData(waitForDraftSave: () => Promise<boolean>): Promise<void> {
   examDataFeedback.value = "";
   try {
-    if (sourceTextTouched && sourceText.value.trim() && sourceText.value.trim() !== lastAutoSavedText) {
-      await saveCurrentTextHistory({ announce: false });
+    if (!await waitForDraftSave()) {
+      examDataFeedback.value = "跟打草稿保存失败，请回到跟打页面重试后再导出。";
+      status.value = examDataFeedback.value;
+      return;
+    }
+    const currentText = sourceText.value.trim();
+    if (sourceTextTouched && currentText && currentText !== lastAutoSavedText) {
+      clearScheduledTextHistorySave();
+      if (!await saveCurrentTextHistory({ announce: false })) {
+        examDataFeedback.value = "当前文章保存失败，学习备份未导出。请保存文章后重试。";
+        status.value = examDataFeedback.value;
+        return;
+      }
     }
     const data = await exportCompleteLearningDataJson();
     const blob = new Blob([data], { type: "application/json;charset=utf-8" });
@@ -1218,98 +1224,6 @@ async function initializeSourceText(): Promise<void> {
   sourceTextTouched = false;
   lastAutoSavedText = "";
   splitWords({ recordTextHistory: false });
-}
-
-async function loadCourseLessonFromPath(selection: Omit<CourseLessonSelection, "text">): Promise<CourseLessonSelection> {
-  if (selection.course === "english-vocabulary") {
-    return vocabularySelection(await loadEnglishVocabularyLesson(selection.path));
-  }
-  if (selection.course === "nce") {
-    const detail = await loadNceLesson(selection.path);
-    const title = selection.title || `Book ${detail.bookNo} Lesson ${detail.lessonNo} ${detail.title}`;
-    return {
-      course: "nce",
-      id: detail.id,
-      path: selection.path,
-      title,
-      text: withReadingTitle(
-        `Book ${detail.bookNo} Lesson ${detail.lessonNo} ${detail.title}`,
-        formatLineStructuredTextForReading(detail.text),
-      ),
-    };
-  }
-
-  if (selection.course === "shuimu") {
-    const detail = await loadShuimuLesson(selection.path);
-    const title = selection.title || `水木英语 第 ${detail.unitNo} 单元 ${detail.title}`;
-    return {
-      course: "shuimu",
-      id: detail.id,
-      path: detail.jsonPath,
-      title,
-      text: withReadingTitle(title, formatShuimuForReading(detail.blocks, detail.text)),
-    };
-  }
-
-  if (selection.course === "pep-english") {
-    const detail = await loadPepEnglishLesson(selection.path);
-    const title = selection.title || `${detail.section} · ${detail.title}`;
-    return {
-      course: "pep-english",
-      id: detail.id,
-      path: detail.jsonPath,
-      title,
-      text: withReadingTitle(title, formatProseForReading(detail.blocks, detail.text)),
-    };
-  }
-
-  if (selection.course === "college-english") {
-    const detail = await loadCollegeEnglishLesson(selection.path);
-    const title = selection.title || `新视野大学英语 Unit ${detail.unitNo} · Section ${detail.section} · ${detail.title}`;
-    return {
-      course: "college-english",
-      id: detail.id,
-      path: detail.jsonPath,
-      title,
-      text: withReadingTitle(title, formatProseForReading(detail.blocks, detail.text)),
-    };
-  }
-
-  if (selection.course === "cet") {
-    const detail = await loadCetLesson(selection.path);
-    const title = selection.title || detail.title;
-    return {
-      course: "cet",
-      id: detail.id,
-      path: detail.jsonPath,
-      title,
-      text: withReadingTitle(title, formatProseForReading(detail.blocks, detail.text)),
-    };
-  }
-
-  if (selection.course === "kaoyan-english") {
-    const detail = await loadKaoyanEnglishLesson(selection.path);
-    const title = selection.title || detail.title;
-    return {
-      course: "kaoyan-english",
-      id: detail.id,
-      path: detail.jsonPath,
-      title,
-      text: withReadingTitle(title, formatProseForReading(detail.blocks, detail.text)),
-    };
-  }
-
-  const detail = await loadPostgraduateLesson(selection.path);
-  const articleLabel = detail.textLabel ? ` · ${detail.textLabel}` : "";
-  const authorLabel = detail.author ? ` · ${detail.author}` : "";
-  const title = selection.title || `研究生英语 第 ${detail.unitNo} 单元${articleLabel} ${detail.title}`;
-  return {
-    course: "postgraduate",
-    id: detail.id,
-    path: detail.jsonPath,
-    title,
-    text: withReadingTitle(`${title}${authorLabel}`, formatProseForReading(detail.blocks, detail.text)),
-  };
 }
 
 function applyCourseLessonSelection(selection: CourseLessonSelection, options: { updateUrl?: boolean } = {}): void {

@@ -105,6 +105,12 @@ invariant(/CACHE_NAME\s*=\s*"wordtap-v\d+-[a-f0-9]+"/.test(builtServiceWorker),
 for (const dropdownName of ["EnglishVocabularyDropdown.vue", "PepEnglishDropdown.vue", "NceDropdown.vue", "ShuimuDropdown.vue", "PostgraduateDropdown.vue", "CollegeEnglishDropdown.vue", "CetDropdown.vue", "KaoyanEnglishDropdown.vue"]) {
   const dropdown = await readFile(path.join(root, "src", dropdownName), "utf8");
   invariant(!/\bfetch\s*\(/.test(dropdown), `${dropdownName}: Dropdowns must load course data through adapters`);
+  invariant(
+    dropdownName === "EnglishVocabularyDropdown.vue"
+      ? /\bvocabularySelection\(detail\)/.test(dropdown)
+      : /\bawait loadCourseLessonFromPath\(/.test(dropdown),
+    `${dropdownName}: Menu and short links must share the course reading layout`,
+  );
 }
 
 const manifestAdapterChecks = [

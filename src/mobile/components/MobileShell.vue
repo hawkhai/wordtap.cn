@@ -188,6 +188,7 @@ const {
   start: startTyping, close: closeTyping, chooseSentence: chooseTypingSentence,
   typeDraft: typeTypingDraft, submitSentence: submitTypingSentence, restartSentence: restartTypingSentence,
   restartAll: restartTypingAll, setAutoSpeak: setTypingAutoSpeak, setAutoWord: setTypingAutoWord,
+  waitForDraftSave,
 } = useArticleTyping({
   sourceText, activeCourseLesson, activeView, speechDisabled: fullTextSpeechDisabled, wordSpeechDisabled,
   speak: speakArticleTypingSentence, speakWord: speakArticleTypingWord, stopSpeech: () => cancelSpeech(),
@@ -424,7 +425,7 @@ onUnmounted(() => {
         @open-word="openExamWordSource"
         @set-word-state="setExamWordReviewState"
         @toggle-word="toggleExamWordReveal"
-        @export-data="exportCompleteLearningData"
+        @export-data="exportCompleteLearningData(waitForDraftSave)"
         @import-data="importCompleteLearningData"
       />
 

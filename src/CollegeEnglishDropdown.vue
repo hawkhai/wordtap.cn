@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
-  loadCollegeEnglishLesson,
   loadCollegeEnglishManifest,
   type CollegeEnglishGroup,
   type CollegeEnglishLessonSummary,
 } from "./shared/data/collegeEnglishLessons";
 import type { CourseLessonSelection } from "./shared/types/app";
 import { useCourseMenuProgress } from "./shared/composables/useCourseMenuProgress";
+import { loadCourseLessonFromPath } from "./shared/utils/courseLessonSelection";
 
 const emit = defineEmits<{ select: [selection: CourseLessonSelection] }>();
 
@@ -53,16 +53,14 @@ async function selectLesson(group: CollegeEnglishGroup, lesson: CollegeEnglishLe
   loadingLessonId.value = lesson.id;
   lessonError.value = "";
   try {
-    const detail = await loadCollegeEnglishLesson(lesson.jsonPath);
-    rememberLesson(group.id, lesson.id);
-    const title = `${group.title} · Unit ${detail.unitNo} · Section ${detail.section} · ${detail.title}`;
-    emit("select", {
+    const selection = await loadCourseLessonFromPath({
       course: "college-english",
-      id: detail.id,
-      path: detail.jsonPath,
-      title,
-      text: `新视野大学英语（第四版）${title}\n${detail.text}`,
+      id: lesson.id,
+      path: lesson.jsonPath,
+      title: `${group.title} · Unit ${lesson.unitNo} · Section ${lesson.section} · ${lesson.title}`,
     });
+    rememberLesson(group.id, lesson.id);
+    emit("select", selection);
     close();
   } catch (error) {
     console.warn("Unable to load College English article", error);

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
-import { loadNceLesson, loadNceManifest, nceBooks, type NceBook, type NceLessonSummary } from "./shared/data/nceLessons";
+import { loadNceManifest, nceBooks, type NceBook, type NceLessonSummary } from "./shared/data/nceLessons";
 import type { CourseLessonSelection } from "./shared/types/app";
 import { useCourseMenuProgress } from "./shared/composables/useCourseMenuProgress";
+import { loadCourseLessonFromPath } from "./shared/utils/courseLessonSelection";
 
 const emit = defineEmits<{ select: [selection: CourseLessonSelection] }>();
 
@@ -37,17 +38,14 @@ async function selectLesson(book: NceBook, lesson: NceLessonSummary): Promise<vo
   loadingLessonId.value = lesson.id;
   lessonError.value = "";
   try {
-    const detail = await loadNceLesson(lesson.jsonPath);
-    rememberLesson(book.id, lesson.id);
-    const bookLabel = book.title.replace("新概念英语 ", "");
-    const header = `${bookLabel} Lesson ${lesson.lessonNo} ${detail.titleZh}\n`;
-    emit("select", {
+    const selection = await loadCourseLessonFromPath({
       course: "nce",
       id: lesson.id,
       path: lesson.jsonPath,
-      title: `${book.title} L${lesson.lessonNo} ${detail.titleZh} ${detail.title}`,
-      text: header + detail.text,
+      title: `${book.title} L${lesson.lessonNo} ${lesson.titleZh} ${lesson.title}`,
     });
+    rememberLesson(book.id, lesson.id);
+    emit("select", selection);
     close();
   } catch (error) {
     console.warn("Unable to load NCE lesson", error);

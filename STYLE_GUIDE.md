@@ -105,6 +105,8 @@ iPad 使用移动壳，含报告桌面版 Safari UA 的多点触控设备。641p
 
 语义段落和章节以审核后的 blocks 为依据，标题复用现有 heading/subheading 状态，不按固定行数人为拆段。PDF 换行拆开的词句在查源后合回原段，独立题号、对话轮次与中英对应保留。字典和下载元数据不参与文章排版整理。
 
+课程菜单选课和短链接打开共用课文加载与排版流程。验收时从菜单打开同一篇课文，再刷新生成的短链接，确认正文与段间空白一致。
+
 ## 静态网页生成路径
 
 Vue 与生成的课程目录、课文、考试入口、安装指南共用 `src/design-tokens.css`。Vue 由 `src/design.css` 引入；生成器由 `tools/course-page-shared.mjs` 读取并内嵌，页面不依赖 Vue 样式包。静态布局和组件样式维护于共享生成器及考试、安装指南生成器。修改风格时同时核对两条路径；`npm test` 运行主题回归；`npm run build` 通过 `tools/verify-static-design.mjs` 检查全部生成页面。
