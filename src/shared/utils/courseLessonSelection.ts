@@ -8,6 +8,7 @@ import { loadPostgraduateLesson } from "../data/postgraduateLessons";
 import { loadShuimuLesson } from "../data/shuimuLessons";
 import type { CourseLessonSelection } from "../types/app";
 import {
+  courseReadingLineBreaks,
   formatLineStructuredTextForReading,
   formatProseForReading,
   formatShuimuForReading,
@@ -33,11 +34,15 @@ export async function loadCourseLessonFromPath(
   if (course === "nce") {
     const detail = await loadNceLesson(path);
     const heading = `Book ${detail.bookNo} Lesson ${detail.lessonNo} ${detail.title}`;
+    const text = withReadingTitle(heading, formatLineStructuredTextForReading(detail.text));
     return {
       ...selection,
       id: detail.id,
       title: selection.title || heading,
-      text: withReadingTitle(heading, formatLineStructuredTextForReading(detail.text)),
+      text,
+      readingLineBreaks: detail.bodyText
+        ? courseReadingLineBreaks(text, [heading, detail.question ?? "", ...detail.bodyText.split(/\n+/)])
+        : undefined,
     };
   }
 
@@ -49,5 +54,9 @@ export async function loadCourseLessonFromPath(
   const body = course === "shuimu"
     ? formatShuimuForReading(detail.blocks, detail.text)
     : formatProseForReading(detail.blocks, detail.text);
-  return { course, id: detail.id, path: detail.jsonPath, title, text: withReadingTitle(heading, body) };
+  const text = withReadingTitle(heading, body);
+  return {
+    course, id: detail.id, path: detail.jsonPath, title, text,
+    readingLineBreaks: courseReadingLineBreaks(text, [heading, ...detail.blocks.map(block => block.text)]),
+  };
 }

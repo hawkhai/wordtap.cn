@@ -6,6 +6,7 @@ export type WordPhonetic =
 
 export type Segment =
   | { type: "text"; text: string; id: string; phonetic?: boolean }
+  | { type: "line-break"; text: string; id: string }
   | { type: "blank-line"; text: string; id: string }
   | { type: "word"; text: string; trailingText?: string; id: string; index: number };
 
@@ -42,6 +43,7 @@ export type CourseLessonSelection = {
   path: string;
   title: string;
   text: string;
+  readingLineBreaks?: ReadonlyMap<number, number>;
 };
 export type ActiveCourseLesson = Omit<CourseLessonSelection, "text"> & {
   code: string;

@@ -12,6 +12,7 @@ defineEmits<{ word: [segment: Extract<Segment, { type: "word" }>, event: MouseEv
 
 <template>
   <span v-if="segment.type === 'text'" class="study-source-text" :class="{ 'vocabulary-source-ipa': segment.phonetic }">{{ segment.text }}</span>
+  <span v-else-if="segment.type === 'line-break'" class="study-source-text">{{ '\n' }}</span>
   <span v-else-if="segment.type === 'blank-line'" class="study-blank-line" aria-hidden="true"></span>
   <span v-else class="study-word-cluster"><button
     type="button"

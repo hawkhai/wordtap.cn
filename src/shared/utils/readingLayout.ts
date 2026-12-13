@@ -37,6 +37,29 @@ export function formatLineStructuredTextForReading(text: string): string {
   return chunkDenseLines(text);
 }
 
+/** Map authored spacing onto the original text offsets used by the editor and typing drafts. */
+export function courseReadingLineBreaks(text: string, paragraphs: string[]): ReadonlyMap<number, number> | undefined {
+  const layout = paragraphs.map(normalizeBlockText).filter(Boolean).join("\n\n");
+  if (!layout || layout === text) return;
+
+  const lineBreak = /\n(?:[\t ]*\n)*/g;
+  const sourceLines = text.split(lineBreak);
+  const layoutLines = layout.split(lineBreak);
+  if (sourceLines.length !== layoutLines.length ||
+      sourceLines.some((line, index) => line.trim() !== layoutLines[index].trim())) return;
+
+  const sourceBreaks = Array.from(text.matchAll(lineBreak));
+  const changes = new Map<number, number>();
+  Array.from(layout.matchAll(lineBreak)).forEach(([layoutBreak], index) => {
+    const sourceBreak = sourceBreaks[index];
+    const blankLines = layoutBreak.split("\n").length - 2;
+    if (sourceBreak[0].split("\n").length - 2 !== blankLines) {
+      changes.set(sourceBreak.index, blankLines);
+    }
+  });
+  return changes.size ? changes : undefined;
+}
+
 /**
  * Turn the paragraph structure already present in lesson JSON into visible
  * breathing room. The source JSON remains authoritative and untouched.

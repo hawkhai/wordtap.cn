@@ -2899,19 +2899,26 @@ function splitWords(options: { announce?: boolean; recordTextHistory?: boolean }
   }
 
   const vocabulary = activeCourseLesson.value?.course === "english-vocabulary" || text.startsWith("英语词汇 · ");
+  const readingLineBreaks = text === activeCourseLessonTextSnapshot ? activeCourseLesson.value?.readingLineBreaks : undefined;
   const matches = Array.from(text.matchAll(vocabulary ? /^音标：[^\r\n]+|[A-Za-z]+(?:['‘’-][A-Za-z]+)*/gm : readingWordPattern));
   const nextSegments: Segment[] = [];
   let lastPosition = 0;
-  const appendTextSegments = (text: string, id: string): void => {
-    const paragraphBreakPattern = /\r?\n(?:[\t ]*\r?\n)+/g;
+  const appendTextSegments = (text: string, id: string, sourceOffset: number): void => {
+    const lineBreakPattern = readingLineBreaks ? /\r?\n(?:[\t ]*\r?\n)*/g : /\r?\n(?:[\t ]*\r?\n)+/g;
     let textPosition = 0;
 
-    Array.from(text.matchAll(paragraphBreakPattern)).forEach((match, breakIndex) => {
-      const start = match.index ?? 0;
+    Array.from(text.matchAll(lineBreakPattern)).forEach((match, breakIndex) => {
+      const start = match.index;
+      const originalBlankLines = match[0].split("\n").length - 2;
+      const blankLineCount = readingLineBreaks?.get(sourceOffset + start) ?? originalBlankLines;
+      if (!blankLineCount && !originalBlankLines) return;
+
       if (start > textPosition) {
         nextSegments.push({ type: "text", text: text.slice(textPosition, start), id: `${id}-part-${breakIndex}` });
       }
-      const blankLineCount = (match[0].match(/\n/g) ?? []).length - 1;
+      if (!blankLineCount) {
+        nextSegments.push({ type: "line-break", text: match[0], id: `${id}-line-${breakIndex}` });
+      }
       for (let blankLineIndex = 0; blankLineIndex < blankLineCount; blankLineIndex += 1) {
         nextSegments.push({
           type: "blank-line",
@@ -2937,12 +2944,12 @@ function splitWords(options: { announce?: boolean; recordTextHistory?: boolean }
       previousSegment.trailingText = `${previousSegment.trailingText ?? ""}${trailingPunctuation}`;
       const remainingGap = gap.slice(trailingPunctuation.length);
       if (remainingGap) {
-        appendTextSegments(remainingGap, id);
+        appendTextSegments(remainingGap, id, lastPosition + trailingPunctuation.length);
       }
       return;
     }
 
-    appendTextSegments(gap, id);
+    appendTextSegments(gap, id, lastPosition);
   };
 
   matches.forEach((match, index) => {
